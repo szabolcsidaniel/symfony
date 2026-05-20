@@ -78,7 +78,7 @@
     "scripts": {
         "auto-scripts": {
             "cache:clear": "symfony-cmd",
-            "assets:install %PUBLIC_DIR%": "symfony-cmd",
+            "assets:install html": "symfony-cmd",
             "importmap:install": "symfony-cmd"
         },
         "post-install-cmd": [
@@ -94,7 +94,8 @@
     "extra": {
         "symfony": {
             "allow-contrib": false,
-            "require": "8.0.*"
+            "require": "8.0.*",
+            "public-dir": "html"
         }
     },
     "require-dev": {

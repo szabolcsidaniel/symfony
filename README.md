@@ -18,14 +18,9 @@ A vélemények nyilvánosak, kereshetők, és cégszintű statisztikával (átla
 # 1. Konténerek indítása
 docker compose up -d
 
-# 3. .env beállítása (opcionális – a .env.dev már tartalmaz alapértékeket)
-# Az adatbázis URL alapértelmezetten: mysql://root:root@db:3306/trustindex
+# 2. .env beállítása (opcionális – a .env.dev már tartalmaz alapértékeket)
 
-# 4. Adatbázis létrehozása és migráció futtatása
-docker compose exec app php bin/console doctrine:database:create --if-not-exists
-docker compose exec app php bin/console doctrine:migrations:migrate --no-interaction
-
-# 5. Az alkalmazás elérhető: http://localhost:8080
+# 3. Az alkalmazás elérhető: http://localhost:8080
 ```
 
 

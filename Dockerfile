@@ -1,8 +1,8 @@
 FROM php:8.4-apache
 
-RUN apt-get update && apt-get install -y git libxml2-dev libicu-dev && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y git libxml2-dev libicu-dev libzip-dev unzip && rm -rf /var/lib/apt/lists/*
 
-RUN docker-php-ext-install intl pdo_mysql opcache simplexml
+RUN docker-php-ext-install intl pdo_mysql opcache simplexml zip
 
 RUN a2enmod rewrite
 

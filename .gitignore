@@ -1,4 +1,4 @@
 .idea
-./src/vendor
-./src/var/
-./src/.phpunit.cache
+src/vendor
+src/var/
+src/.phpunit.cache
