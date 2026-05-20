@@ -1,0 +1,200 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Új vélemény beküldése{% endblock %}
+
+{% block body %}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <h1 class="h2 mb-4">
+            <i class="bi bi-pencil-square me-2 text-primary"></i>Új vélemény beküldése
+        </h1>
+
+        <div class="card shadow border-0">
+            <div class="card-body p-4">
+                {{ form_start(form, {attr: {novalidate: 'novalidate', id: 'review-form', autocomplete: 'off'}}) }}
+
+                    {# Company name with autocomplete #}
+                    <div class="mb-3">
+                        {{ form_label(form.companyName, null, {label_attr: {class: 'form-label fw-semibold'}}) }}
+                        <div class="position-relative">
+                            {{ form_widget(form.companyName, {attr: {
+                                class: 'form-control' ~ (form.companyName.vars.errors|length ? ' is-invalid' : ''),
+                                placeholder: 'pl. Acme Kft.',
+                                'data-autocomplete': '',
+                                autocomplete: 'off'
+                            }}) }}
+                            <ul id="autocomplete-list"
+                                class="list-group position-absolute w-100 shadow"
+                                style="z-index:1050;display:none;top:100%;left:0;max-height:220px;overflow-y:auto;">
+                            </ul>
+                        </div>
+                        {{ form_errors(form.companyName) }}
+                    </div>
+
+                    {# Interactive star rating widget (bonus extra feature) #}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Értékelés</label>
+                        <div class="star-rating-widget d-flex flex-row-reverse justify-content-end" id="star-widget">
+                            {% for i in [5, 4, 3, 2, 1] %}
+                                <label for="star-{{ i }}" title="{{ i }} csillag" class="me-1">
+                                    <i class="bi bi-star-fill"></i>
+                                </label>
+                            {% endfor %}
+                        </div>
+                        {{ form_widget(form.rating, {attr: {class: 'form-control mt-2 d-none', 'data-star-input': '', min: 1, max: 5}}) }}
+                        {{ form_errors(form.rating) }}
+                        <div class="form-text">Kattints a kívánt csillagra (1–5).</div>
+                    </div>
+
+                    {# Review text with character counter #}
+                    <div class="mb-3">
+                        {{ form_label(form.reviewText, null, {label_attr: {class: 'form-label fw-semibold'}}) }}
+                        {{ form_widget(form.reviewText, {attr: {
+                            class: 'form-control' ~ (form.reviewText.vars.errors|length ? ' is-invalid' : ''),
+                            rows: 5,
+                            placeholder: 'Írd le tapasztalataidat a céggel kapcsolatban…',
+                            'data-char-counter': '',
+                            maxlength: 2000
+                        }}) }}
+                        {{ form_errors(form.reviewText) }}
+                        <div class="form-text text-end">
+                            <span id="char-count">0</span> / 2000 karakter
+                        </div>
+                    </div>
+
+                    {# Author email #}
+                    <div class="mb-4">
+                        {{ form_label(form.authorEmail, null, {label_attr: {class: 'form-label fw-semibold'}}) }}
+                        {{ form_widget(form.authorEmail, {attr: {class: 'form-control' ~ (form.authorEmail.vars.errors|length ? ' is-invalid' : ''), placeholder: 'pelda@email.hu'}}) }}
+                        {{ form_errors(form.authorEmail) }}
+                    </div>
+
+                    <div class="d-grid">
+                        {{ form_widget(form.submit, {attr: {class: 'btn btn-primary btn-lg'}}) }}
+                    </div>
+
+                {{ form_end(form) }}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block javascripts %}
+<script>
+(function () {
+    // ── Company name autocomplete ──────────────────────────────────────────
+    const companyInput = document.querySelector('[data-autocomplete]');
+    const list         = document.getElementById('autocomplete-list');
+    let activeIdx      = -1;
+    let debounceTimer;
+
+    function closeList() {
+        list.style.display = 'none';
+        list.innerHTML     = '';
+        activeIdx          = -1;
+    }
+
+    function selectItem(value) {
+        companyInput.value = value;
+        closeList();
+    }
+
+    function setActive(idx) {
+        const items = list.querySelectorAll('li');
+        items.forEach(li => li.classList.remove('active'));
+        if (idx >= 0 && idx < items.length) {
+            items[idx].classList.add('active');
+            items[idx].scrollIntoView({ block: 'nearest' });
+        }
+        activeIdx = idx;
+    }
+
+    companyInput.addEventListener('input', function () {
+        clearTimeout(debounceTimer);
+        const q = this.value.trim();
+        if (q.length < 1) { closeList(); return; }
+
+        debounceTimer = setTimeout(() => {
+            fetch('/api/companies?q=' + encodeURIComponent(q))
+                .then(r => r.json())
+                .then(names => {
+                    list.innerHTML = '';
+                    activeIdx = -1;
+
+                    if (names.length === 0) { list.style.display = 'none'; return; }
+
+                    names.forEach(name => {
+                        const li = document.createElement('li');
+                        li.className  = 'list-group-item list-group-item-action py-2 px-3';
+                        li.style.cursor = 'pointer';
+
+                        // Bold the matching part
+                        const re  = new RegExp('(' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
+                        li.innerHTML = name.replace(re, '<strong>$1</strong>');
+
+                        li.addEventListener('mousedown', e => {
+                            e.preventDefault(); // keep focus on input
+                            selectItem(name);
+                        });
+                        list.appendChild(li);
+                    });
+
+                    list.style.display = 'block';
+                })
+                .catch(() => closeList());
+        }, 200);
+    });
+
+    // Keyboard navigation
+    companyInput.addEventListener('keydown', function (e) {
+        const items = list.querySelectorAll('li');
+        if (!items.length) return;
+
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            setActive(Math.min(activeIdx + 1, items.length - 1));
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            setActive(Math.max(activeIdx - 1, 0));
+        } else if (e.key === 'Enter' && activeIdx >= 0) {
+            e.preventDefault();
+            selectItem(items[activeIdx].textContent);
+        } else if (e.key === 'Escape') {
+            closeList();
+        }
+    });
+
+    companyInput.addEventListener('blur', () => setTimeout(closeList, 150));
+
+    // ── Star rating widget ─────────────────────────────────────────────────
+    const widget = document.getElementById('star-widget');
+    const hidden = document.querySelector('[data-star-input]');
+    const labels = Array.from(widget.querySelectorAll('label'));
+
+    function starValue(label) { return labels.length - labels.indexOf(label); }
+
+    function paint(upTo) {
+        labels.forEach((lbl, idx) => {
+            lbl.classList.toggle('active', labels.length - idx <= upTo);
+        });
+    }
+
+    if (hidden.value) paint(parseInt(hidden.value, 10));
+
+    labels.forEach(lbl => {
+        lbl.addEventListener('mouseenter', () => paint(starValue(lbl)));
+        lbl.addEventListener('mouseleave', () => paint(parseInt(hidden.value, 10) || 0));
+        lbl.addEventListener('click', () => { hidden.value = starValue(lbl); paint(starValue(lbl)); });
+    });
+
+    // ── Character counter ─────────────────────────────────────────────────
+    const textarea  = document.querySelector('[data-char-counter]');
+    const charCount = document.getElementById('char-count');
+
+    function updateCount() { charCount.textContent = textarea.value.length; }
+    textarea.addEventListener('input', updateCount);
+    updateCount();
+})();
+</script>
+{% endblock %}

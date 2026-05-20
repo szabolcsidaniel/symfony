@@ -1,0 +1,84 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Vélemények{% endblock %}
+
+{% block body %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h2 mb-0">Legújabb vélemények</h1>
+    <a href="{{ path('review_new') }}" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i>Új vélemény
+    </a>
+</div>
+
+<form method="get" class="mb-4">
+    <div class="input-group shadow-sm">
+        <span class="input-group-text bg-white border-end-0">
+            <i class="bi bi-search text-muted"></i>
+        </span>
+        <input
+            type="text"
+            name="q"
+            class="form-control border-start-0 ps-0"
+            placeholder="Keresés cég neve alapján…"
+            value="{{ search }}"
+            autocomplete="off"
+        >
+        {% if search %}
+            <a href="{{ path('review_index') }}" class="btn btn-outline-secondary" title="Keresés törlése">
+                <i class="bi bi-x-lg"></i>
+            </a>
+        {% endif %}
+        <button class="btn btn-primary" type="submit">Keresés</button>
+    </div>
+</form>
+
+{% if search %}
+    <p class="text-muted mb-3">
+        Találatok <strong>„{{ search }}"</strong> cégre: <strong>{{ reviews|length }}</strong> db
+    </p>
+{% endif %}
+
+{% if reviews is empty %}
+    <div class="alert alert-info">
+        <i class="bi bi-info-circle me-2"></i>
+        {% if search %}
+            Nem található vélemény a(z) <strong>„{{ search }}"</strong> cégről.
+        {% else %}
+            Még nem érkezett egyetlen vélemény sem.
+            <a href="{{ path('review_new') }}" class="alert-link">Legyél az első!</a>
+        {% endif %}
+    </div>
+{% else %}
+    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
+        {% for review in reviews %}
+            <div class="col">
+                <div class="card h-100 shadow-sm border-0">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h5 class="card-title mb-0 fw-semibold">{{ review.companyName }}</h5>
+                            <div class="text-warning ms-2 text-nowrap">
+                                {% for i in 1..5 %}
+                                    <i class="bi bi-star{{ i <= review.rating ? '-fill' : '' }}"></i>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <p class="card-text text-muted small">
+                            {{ review.reviewText|length > 160
+                                ? review.reviewText|slice(0, 160) ~ '…'
+                                : review.reviewText }}
+                        </p>
+                    </div>
+                    <div class="card-footer bg-transparent border-top-0 d-flex justify-content-between align-items-center pt-0">
+                        <small class="text-muted">
+                            <i class="bi bi-calendar3 me-1"></i>{{ review.createdAt|date('Y. m. d.') }}
+                        </small>
+                        <a href="{{ path('review_show', {id: review.id}) }}" class="btn btn-sm btn-outline-primary">
+                            Részletek <i class="bi bi-arrow-right ms-1"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
+{% endblock %}

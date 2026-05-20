@@ -1,0 +1,80 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Cégek statisztikái{% endblock %}
+
+{% block body %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h2 mb-0">
+        <i class="bi bi-building me-2 text-primary"></i>Cégek statisztikái
+    </h1>
+    <span class="badge bg-secondary fs-6">{{ stats|length }} cég</span>
+</div>
+
+{% if stats is empty %}
+    <div class="alert alert-info">
+        <i class="bi bi-info-circle me-2"></i>
+        Még nincs értékelés. <a href="{{ path('review_new') }}" class="alert-link">Legyél az első!</a>
+    </div>
+{% else %}
+    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
+        {% for stat in stats %}
+            {% set avg = stat.avgRating %}
+            {% set count = stat.reviewCount %}
+            <div class="col">
+                <div class="card h-100 shadow border-0">
+                    <div class="card-body">
+
+                        {# Header: name + badge #}
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="card-title mb-0 fw-semibold">{{ stat.companyName }}</h5>
+                            <span class="badge bg-primary fs-6 rounded-pill">
+                                {{ avg|number_format(1) }} ★
+                            </span>
+                        </div>
+
+                        {# Star display #}
+                        <div class="text-warning mb-1">
+                            {% set fullStars = avg|round(0, 'floor') %}
+                            {% for i in 1..5 %}
+                                <i class="bi bi-star{{ i <= fullStars ? '-fill' : '' }}"></i>
+                            {% endfor %}
+                            <small class="text-muted ms-1">{{ count }} vélemény alapján</small>
+                        </div>
+
+                        {# Rating distribution bars (bonus feature) #}
+                        <div class="mt-3">
+                            {% for star in [5, 4, 3, 2, 1] %}
+                                {% set starCount = attribute(stat, 'rating' ~ star) %}
+                                {% set pct = count > 0 ? (starCount / count * 100) : 0 %}
+                                <div class="d-flex align-items-center mb-1">
+                                    <small class="me-2 text-muted text-nowrap" style="width: 1.8rem">{{ star }}★</small>
+                                    <div class="progress flex-grow-1 me-2" style="height: 8px">
+                                        <div
+                                            class="progress-bar bg-warning"
+                                            role="progressbar"
+                                            style="width: {{ pct }}%"
+                                            aria-valuenow="{{ pct }}"
+                                            aria-valuemin="0"
+                                            aria-valuemax="100"
+                                        ></div>
+                                    </div>
+                                    <small class="text-muted" style="width: 1.2rem">{{ starCount }}</small>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="card-footer bg-transparent border-top text-center py-3">
+                        <a
+                            href="{{ path('review_index', {q: stat.companyName}) }}"
+                            class="btn btn-sm btn-outline-primary"
+                        >
+                            <i class="bi bi-eye me-1"></i>Vélemények megtekintése
+                        </a>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
+{% endblock %}
